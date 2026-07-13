@@ -46,6 +46,9 @@ export const delegateOwnership = (groupId: number, userId: number): Promise<void
 export const leaveGroup = (groupId: number): Promise<void> =>
   client.delete(`${BASE}/${groupId}/members/me`);
 
+export const dismissOwnerNotice = (groupId: number): Promise<void> =>
+  client.delete(`${BASE}/${groupId}/members/me/owner-notice`);
+
 // ── Invites ───────────────────────────────────────────────────────────────
 
 export const createTempInvite = (groupId: number, expiresHours = 72): Promise<GroupInvite> =>
@@ -89,6 +92,9 @@ export const createComment = (groupId: number, data: CommentPayload): Promise<Gr
 
 export const deleteComment = (groupId: number, commentId: number): Promise<void> =>
   client.delete(`${BASE}/${groupId}/comments/${commentId}`);
+
+export const dismissCommentNotice = (groupId: number, commentId: number): Promise<void> =>
+  client.delete(`${BASE}/${groupId}/comments/${commentId}/dismiss`);
 
 export const toggleReaction = (groupId: number, commentId: number, emoji: string): Promise<{ action: 'added' | 'removed'; emoji: string }> =>
   client.post(`${BASE}/${groupId}/comments/${commentId}/reactions`, { emoji }).then(r => r.data);

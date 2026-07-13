@@ -26,6 +26,7 @@ export interface GroupMember {
   joined_at: string;
   nickname: string | null;
   profile_image: string | null;
+  owner_notified: boolean;
 }
 
 export interface JoinGroupResponse extends GroupMember {
@@ -74,6 +75,7 @@ export interface GroupComment {
   created_at: string;
   nickname: string | null;
   reactions: CommentReaction[];
+  deleted_by_owner: boolean;
 }
 
 export interface CommentReaction {

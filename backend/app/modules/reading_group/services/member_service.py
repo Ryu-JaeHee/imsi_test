@@ -24,6 +24,7 @@ def list_members(db: Session, group_id: int) -> list[MemberResponse]:
             joined_at=m.joined_at,
             nickname=nickname,
             profile_image=profile_image,
+            owner_notified=m.owner_notified,
         )
         for m, nickname, profile_image in rows
     ]
@@ -63,9 +64,21 @@ def delegate_ownership(db: Session, group_id: int, actor_id: int, target_user_id
         GroupMember.user_id == actor_id,
     ).first()
 
-    # 원자적 처리 — OWNER가 2명 이상 동시에 존재하지 않도록
     current_owner.role = MemberRole.MANAGER
     target.role = MemberRole.OWNER
+    target.owner_notified = False
+    db.commit()
+
+
+def dismiss_owner_notice(db: Session, group_id: int, user_id: int) -> None:
+    member = db.query(GroupMember).filter(
+        GroupMember.group_id == group_id,
+        GroupMember.user_id == user_id,
+        GroupMember.owner_notified == False,
+    ).first()
+    if not member:
+        raise NotFoundException("알림을 찾을 수 없습니다.")
+    member.owner_notified = True
     db.commit()
 
 

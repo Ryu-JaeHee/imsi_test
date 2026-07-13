@@ -10,6 +10,7 @@ engine = create_engine(
     settings.DATABASE_URL_SYNC,
     echo=settings.APP_ENV == "development",
     pool_pre_ping=True,
+    connect_args={"init_command": "SET time_zone='+00:00'"},
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

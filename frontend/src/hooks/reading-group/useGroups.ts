@@ -14,8 +14,10 @@ export function useMyGroups() {
 }
 
 export function useGroupDetail(groupId: number) {
-  const { currentGroup, members, loading, error, fetchGroup, fetchMembers, clearCurrent } =
-    useGroupStore();
+  const {
+    currentGroup, members, loading, error,
+    fetchGroup, fetchMembers, clearCurrent, dismissOwnerNotice,
+  } = useGroupStore();
 
   useEffect(() => {
     fetchGroup(groupId);
@@ -23,7 +25,13 @@ export function useGroupDetail(groupId: number) {
     return () => clearCurrent();
   }, [groupId]);
 
-  return { group: currentGroup, members, loading, error };
+  return {
+    group: currentGroup,
+    members,
+    loading,
+    error,
+    dismissOwnerNotice: () => dismissOwnerNotice(groupId),
+  };
 }
 
 export function useGroupProgress(groupId: number) {
@@ -70,7 +78,9 @@ export function useMyLatestGroupProgress(groupId: number, userId: number | undef
 }
 
 export function useGroupComments(groupId: number) {
-  const { comments, fetchComments, createComment, toggleReaction } = useGroupStore();
+  const {
+    comments, fetchComments, createComment, deleteComment, dismissCommentNotice, toggleReaction,
+  } = useGroupStore();
 
   // 다른 멤버가 그 사이 남긴 댓글이 보이도록 마운트뿐 아니라 화면 포커스마다 재조회.
   useFocusEffect(
@@ -82,6 +92,8 @@ export function useGroupComments(groupId: number) {
   return {
     comments,
     post: (data: Parameters<typeof createComment>[1]) => createComment(groupId, data),
+    remove: (commentId: number) => deleteComment(groupId, commentId),
+    dismiss: (commentId: number) => dismissCommentNotice(groupId, commentId),
     react: (commentId: number, emoji: string) => toggleReaction(groupId, commentId, emoji),
   };
 }

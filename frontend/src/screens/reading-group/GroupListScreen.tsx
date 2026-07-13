@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
-  FlatList, StyleSheet, Text, TouchableOpacity, View,
+  FlatList, Image, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -13,13 +13,8 @@ type Props = NativeStackScreenProps<any, 'GroupList'>;
 
 export default function GroupListScreen({ navigation }: Props) {
   const { groups, refresh } = useMyGroups();
-  // FlatList의 pull-to-refresh 스피너는 사용자가 직접 당겼을 때만 보여줘야 한다.
-  // 훅의 loading을 그대로 바인딩하면, 아래 useFocusEffect의 백그라운드
-  // 재조회 때도 스피너가 뜨면서 리스트 전체가 아래로 밀리는 버그가 생긴다.
   const [pullRefreshing, setPullRefreshing] = useState(false);
 
-  // 모임을 만들거나 참가하거나 탈퇴/삭제하고 이 목록으로 돌아왔을 때
-  // 항상 최신 상태가 보이도록 화면에 포커스될 때마다 조용히 다시 조회한다.
   useFocusEffect(
     useCallback(() => {
       refresh();
@@ -46,26 +41,39 @@ export default function GroupListScreen({ navigation }: Props) {
         onPress={() => navigation.navigate('GroupHome', { groupId: item.id })}
         activeOpacity={0.85}
       >
-        <View style={styles.cardHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.groupName}>{item.name}</Text>
-            {item.description ? (
-              <Text style={styles.groupDesc} numberOfLines={1}>{item.description}</Text>
-            ) : null}
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            {daysLeft !== null && (
-              <Text style={styles.daysLeft}>D{daysLeft >= 0 ? `-${daysLeft}` : `+${Math.abs(daysLeft)}`}</Text>
-            )}
-          </View>
-        </View>
+        <View style={styles.cardBody}>
+          {/* 도서 커버 썸네일 */}
+          {item.book_cover_url ? (
+            <Image source={{ uri: item.book_cover_url }} style={styles.cover} resizeMode="cover" />
+          ) : (
+            <View style={styles.coverPlaceholder}>
+              <Text style={styles.coverPlaceholderIcon}>📖</Text>
+            </View>
+          )}
 
-        <View style={styles.cardFooter}>
-          <Text style={styles.memberCount}>{item.member_count}/{item.max_member}명</Text>
-        </View>
+          {/* 카드 내용 */}
+          <View style={styles.cardContent}>
+            <View>
+              <View style={styles.nameRow}>
+                <Text style={styles.groupName} numberOfLines={2}>{item.name}</Text>
+                {daysLeft !== null && (
+                  <Text style={styles.daysLeft}>
+                    D{daysLeft >= 0 ? `-${daysLeft}` : `+${Math.abs(daysLeft)}`}
+                  </Text>
+                )}
+              </View>
+              {item.description ? (
+                <Text style={styles.groupDesc} numberOfLines={1}>{item.description}</Text>
+              ) : null}
+            </View>
 
-        <View style={styles.progressBg}>
-          <View style={[styles.progressFill, { width: '0%' }]} />
+            <View>
+              <Text style={styles.memberCount}>{item.member_count}/{item.max_member}명</Text>
+              <View style={styles.progressBg}>
+                <View style={[styles.progressFill, { width: '0%' }]} />
+              </View>
+            </View>
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -97,10 +105,12 @@ export default function GroupListScreen({ navigation }: Props) {
           </TouchableOpacity>
         }
       />
-
     </View>
   );
 }
+
+const COVER_W = 52;
+const COVER_H = 74;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.beigeDark },
@@ -108,16 +118,46 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.beigeLight,
     borderRadius: 16,
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.06)',
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  groupName: { fontSize: 14, fontWeight: '600', color: '#1C1A16' },
-  groupDesc: { fontSize: 12, color: '#9E9E8A', marginTop: 2 },
-  daysLeft: { fontSize: 10, color: '#9E9E8A' },
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  memberCount: { fontSize: 12, color: '#9E9E8A' },
+  cardBody: {
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: COVER_H,
+  },
+  cover: {
+    width: COVER_W,
+    height: COVER_H,
+    borderRadius: 6,
+    flexShrink: 0,
+  },
+  coverPlaceholder: {
+    width: COVER_W,
+    height: COVER_H,
+    borderRadius: 6,
+    backgroundColor: 'rgba(45,74,62,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  coverPlaceholderIcon: { fontSize: 22 },
+  cardContent: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 4,
+  },
+  groupName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#1C1A16' },
+  groupDesc: { fontSize: 12, color: '#9E9E8A' },
+  daysLeft: { fontSize: 10, color: '#9E9E8A', flexShrink: 0, marginTop: 2 },
+  memberCount: { fontSize: 12, color: '#9E9E8A', marginBottom: 6 },
   progressBg: { height: 6, backgroundColor: COLORS.beigeDark, borderRadius: 3 },
   progressFill: { height: 6, backgroundColor: COLORS.deepGreen, borderRadius: 3 },
   joinBtn: {

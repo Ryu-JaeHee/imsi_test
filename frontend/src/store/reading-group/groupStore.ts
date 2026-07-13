@@ -21,9 +21,12 @@ interface GroupState {
   deleteProgress: (groupId: number, progressId: number) => Promise<void>;
   dismissProgressNotice: (groupId: number, progressId: number) => Promise<void>;
   createComment: (groupId: number, data: Parameters<typeof api.createComment>[1]) => Promise<void>;
+  deleteComment: (groupId: number, commentId: number) => Promise<void>;
+  dismissCommentNotice: (groupId: number, commentId: number) => Promise<void>;
   toggleReaction: (groupId: number, commentId: number, emoji: string) => Promise<void>;
   kickMember: (groupId: number, userId: number) => Promise<void>;
   delegateOwnership: (groupId: number, userId: number) => Promise<void>;
+  dismissOwnerNotice: (groupId: number) => Promise<void>;
   leaveGroup: (groupId: number) => Promise<void>;
   clearCurrent: () => void;
 }
@@ -93,8 +96,18 @@ export const useGroupStore = create<GroupState>((set, get) => ({
   },
 
   createComment: async (groupId, data) => {
-    const comment = await api.createComment(groupId, data);
-    set(s => ({ comments: [...s.comments, comment] }));
+    await api.createComment(groupId, data);
+    await get().fetchComments(groupId);
+  },
+
+  deleteComment: async (groupId, commentId) => {
+    await api.deleteComment(groupId, commentId);
+    await get().fetchComments(groupId);
+  },
+
+  dismissCommentNotice: async (groupId, commentId) => {
+    await api.dismissCommentNotice(groupId, commentId);
+    set(s => ({ comments: s.comments.filter(c => c.id !== commentId) }));
   },
 
   toggleReaction: async (groupId, commentId, emoji) => {
@@ -111,6 +124,15 @@ export const useGroupStore = create<GroupState>((set, get) => ({
   delegateOwnership: async (groupId, userId) => {
     await api.delegateOwnership(groupId, userId);
     await get().fetchMembers(groupId);
+  },
+
+  dismissOwnerNotice: async (groupId) => {
+    await api.dismissOwnerNotice(groupId);
+    set(s => ({
+      members: s.members.map(m =>
+        m.group_id === groupId ? { ...m, owner_notified: true } : m
+      ),
+    }));
   },
 
   leaveGroup: async (groupId) => {

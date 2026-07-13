@@ -296,7 +296,7 @@ function ReadingProgressScreenView({
                       {totalPages ? ` / ${totalPages}` : ""}
                     </Text>
                     <Text style={styles.historyDate}>
-                      {new Date(log.recordedAt).toLocaleString()}
+                      {new Date(log.recordedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}
                     </Text>
                     {log.memo ? (
                       <Text style={styles.historyMemo} numberOfLines={2}>

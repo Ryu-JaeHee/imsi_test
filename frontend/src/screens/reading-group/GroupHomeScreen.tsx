@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View,
+  Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View, ImageStyle,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -16,14 +16,16 @@ type Tab = 'progress' | 'comments' | 'settings';
 
 export default function GroupHomeScreen({ navigation, route }: Props) {
   const { groupId, bookAdded } = route.params as { groupId: number; bookAdded?: boolean };
-  const { group, members, loading } = useGroupDetail(groupId);
+  const { group, members, loading, dismissOwnerNotice } = useGroupDetail(groupId);
   const { progressList, remove, dismiss } = useGroupProgress(groupId);
   const { fetchGroup, fetchMembers, fetchProgress } = useGroupStore();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('progress');
 
-  const myRole = members.find(m => m.user_id === user?.id)?.role ?? 'MEMBER';
+  const myMember = members.find(m => m.user_id === user?.id);
+  const myRole = myMember?.role ?? 'MEMBER';
   const isOwner = myRole === 'OWNER';
+  const showOwnerNotice = myMember?.owner_notified === false;
 
   // 모임 참가 직후 도서가 서재에 추가됐으면 알림 표시 (1회)
   React.useEffect(() => {
@@ -93,9 +95,13 @@ export default function GroupHomeScreen({ navigation, route }: Props) {
         <View style={styles.memberRow}>
           <View style={{ flexDirection: 'row' }}>
             {members.slice(0, 5).map(m => (
-              <View key={m.id} style={styles.avatar}>
-                <Text style={styles.avatarText}>{(m.nickname ?? '?')[0]}</Text>
-              </View>
+              m.profile_image ? (
+                <Image key={m.id} source={{ uri: m.profile_image }} style={styles.avatar as ImageStyle} />
+              ) : (
+                <View key={m.id} style={styles.avatar}>
+                  <Text style={styles.avatarText}>{(m.nickname ?? '?')[0]}</Text>
+                </View>
+              )
             ))}
           </View>
           <Text style={styles.memberCount}>{group.member_count}/{group.max_member}명</Text>
@@ -127,6 +133,20 @@ export default function GroupHomeScreen({ navigation, route }: Props) {
         ))}
       </View>
 
+      {/* 모임장 위임 알림 */}
+      {showOwnerNotice && (
+        <View style={styles.ownerNoticeCard}>
+          <Text style={styles.ownerNoticeIcon}>👑</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.ownerNoticeTitle}>모임장이 되었습니다</Text>
+            <Text style={styles.ownerNoticeDesc}>이제 모임을 관리할 수 있습니다.</Text>
+          </View>
+          <TouchableOpacity style={styles.ownerNoticeBtn} onPress={dismissOwnerNotice}>
+            <Text style={styles.ownerNoticeBtnText}>확인</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* 진도 현황 */}
       <FlatList
         data={latestByUser}
@@ -143,11 +163,13 @@ export default function GroupHomeScreen({ navigation, route }: Props) {
         renderItem={({ item }) => {
           const isMyProgress = item.user_id === user?.id;
           const nickname = item.nickname ?? `User ${item.user_id}`;
+          const progressMember = members.find(m => m.user_id === item.user_id);
 
           return (
             <MemberProgressBar
               nickname={nickname}
               progress={item.progress ?? 0}
+              profileImage={progressMember?.profile_image ?? null}
               chapter={item.chapter ?? ''}
               updatedAt={item.created_at}
               memo={item.memo}
@@ -204,6 +226,7 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: COLORS.deepGreen,
     alignItems: 'center', justifyContent: 'center',
     marginRight: -8,
+    overflow: 'hidden',
   },
   avatarText: { fontSize: 10, fontWeight: '700', color: COLORS.beigeLight },
   memberCount: { fontSize: 12, color: 'rgba(253,251,244,0.6)', marginLeft: 12 },
@@ -220,6 +243,29 @@ const styles = StyleSheet.create({
   tabItemActive: { borderBottomColor: COLORS.deepGreen },
   tabText: { fontSize: 12, fontWeight: '500', color: '#9E9E8A' },
   tabTextActive: { color: COLORS.deepGreen },
+  ownerNoticeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 12,
+    backgroundColor: '#FFFBEB',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  ownerNoticeIcon: { fontSize: 20 },
+  ownerNoticeTitle: { fontSize: 13, fontWeight: '600', color: '#92400E' },
+  ownerNoticeDesc: { fontSize: 11, color: '#B45309', marginTop: 2 },
+  ownerNoticeBtn: {
+    backgroundColor: '#FCD34D',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  ownerNoticeBtnText: { fontSize: 12, fontWeight: '600', color: '#92400E' },
   progressList: { padding: 16, gap: 10 },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionLabel: { fontSize: 12, fontWeight: '500', color: '#7A7060' },

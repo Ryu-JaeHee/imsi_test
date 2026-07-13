@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  FlatList, Platform, StyleSheet,
+  Alert, FlatList, Keyboard, Platform, StyleSheet,
   Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useGroupComments } from '../../hooks/reading-group/useGroups';
 import SpoilerComment from '../../components/reading-group/SpoilerComment';
 import NavBar from '../../components/common/NavBar';
 import { useAuth } from '../../store/auth/AuthContext';
+import { useGroupStore } from '../../store/reading-group/groupStore';
 import { COLORS } from '../../constants/theme';
 import type { GroupComment } from '../../types/reading-group';
 
@@ -17,14 +18,25 @@ type Props = NativeStackScreenProps<any, 'Comments'>;
 
 export default function CommentsScreen({ navigation, route }: Props) {
   const { groupId } = route.params as { groupId: number };
-  const { comments, post, react } = useGroupComments(groupId);
+  const { comments, post, react, remove, dismiss } = useGroupComments(groupId);
   const { user } = useAuth();
+  const { currentGroup, members } = useGroupStore();
+  const isOwner = currentGroup?.owner_id === user?.id;
+  const profileMap = Object.fromEntries(members.map(m => [m.user_id, m.profile_image]));
+
   const [content, setContent] = useState('');
   const [isSpoiler, setIsSpoiler] = useState(false);
   const [quote, setQuote] = useState('');
   const [sending, setSending] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   async function handleSend() {
     if (!content.trim()) return;
@@ -39,19 +51,24 @@ export default function CommentsScreen({ navigation, route }: Props) {
     }
   }
 
+  function confirmDelete(comment: GroupComment) {
+    const isMyComment = comment.user_id === user?.id;
+    const msg = !isMyComment && isOwner
+      ? '모임장 권한으로 삭제합니다. 작성자에게 알림이 표시됩니다.'
+      : '댓글을 삭제하시겠습니까?';
+    Alert.alert('댓글 삭제', msg, [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: () => remove(comment.id) },
+    ]);
+  }
+
   return (
     <View style={styles.screen}>
       <NavBar title="공유 책 댓글" onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView
         style={styles.container}
-        behavior="padding"
-        // 이 라이브러리는 KeyboardAvoidingView 자신의 위치를 onLayout(부모 기준
-        // 상대좌표)으로 직접 측정한다. NavBar가 이제 같은 트리의 형제 요소라
-        // 그 상대좌표에 NavBar 높이가 이미 포함돼 있으므로, 여기서 오프셋을
-        // 추가로 더하면 두 번 겹쳐 적용돼 입력창이 키보드 위로 너무 많이
-        // 밀려 올라간다(이전엔 네이티브 헤더가 트리 밖에 있어 0으로 측정됐던
-        // 것과 다름). iOS는 0으로 두고 라이브러리의 자체 측정에 맡긴다.
-        keyboardVerticalOffset={Platform.OS === 'android' ? insets.bottom : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.bottom : 0}
       >
         <FlatList
           style={styles.list_container}
@@ -64,10 +81,14 @@ export default function CommentsScreen({ navigation, route }: Props) {
               comment={item}
               onReact={emoji => react(item.id, emoji)}
               currentUserId={user?.id}
+              isOwner={isOwner}
+              profileImage={profileMap[item.user_id] ?? null}
+              onDelete={() => confirmDelete(item)}
+              onDismiss={item.deleted_by_owner ? () => dismiss(item.id) : undefined}
             />
           )}
         />
-        <View style={[styles.inputArea, { paddingBottom: 12 + insets.bottom }]}>
+        <View style={[styles.inputArea, { paddingBottom: 12 + (keyboardVisible ? 0 : insets.bottom) }]}>
           <View style={styles.inputInner}>
             <TextInput
               style={styles.textInput}

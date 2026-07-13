@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   FlatList,
   Image,
   Modal,
+  Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -122,6 +125,8 @@ function MyLibraryScreenView({
   const [isGoalModalVisible, setIsGoalModalVisible] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const [isSavingGoal, setIsSavingGoal] = useState(false);
+  const [isAndroidMenuVisible, setIsAndroidMenuVisible] = useState(false);
+  const menuSlide = useRef(new Animated.Value(0)).current;
 
   const counts = useMemo(() => {
     return items.reduce(
@@ -170,12 +175,38 @@ function MyLibraryScreenView({
     setIsGoalModalVisible(true);
   };
 
+  const openAndroidMenu = () => {
+    menuSlide.setValue(0);
+    setIsAndroidMenuVisible(true);
+    Animated.spring(menuSlide, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 20,
+      stiffness: 280,
+    }).start();
+  };
+
+  const closeAndroidMenu = (callback?: () => void) => {
+    Animated.timing(menuSlide, {
+      toValue: 0,
+      duration: 180,
+      useNativeDriver: true,
+    }).start(() => {
+      setIsAndroidMenuVisible(false);
+      callback?.();
+    });
+  };
+
   const handleOpenMenu = () => {
-    Alert.alert("내 서재", undefined, [
-      { text: "삭제", style: "destructive", onPress: () => enterSelectionMode() },
-      { text: "목표 설정", onPress: openGoalModal },
-      { text: "취소", style: "cancel" },
-    ]);
+    if (Platform.OS === "ios") {
+      Alert.alert("내 서재", undefined, [
+        { text: "삭제", style: "destructive", onPress: () => enterSelectionMode() },
+        { text: "목표 설정", onPress: openGoalModal },
+        { text: "취소", style: "cancel" },
+      ]);
+    } else {
+      openAndroidMenu();
+    }
   };
 
   const handleConfirmDelete = () => {
@@ -369,6 +400,57 @@ function MyLibraryScreenView({
               </TouchableOpacity>
             </View>
           </View>
+        </View>
+      </Modal>
+
+      {/* Android 전용 바텀시트 메뉴 */}
+      <Modal
+        visible={isAndroidMenuVisible}
+        transparent
+        animationType="none"
+        onRequestClose={() => closeAndroidMenu()}
+        statusBarTranslucent
+      >
+        <View style={styles.menuContainer}>
+          <Animated.View style={[styles.menuBackdrop, { opacity: menuSlide }]} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAndroidMenu()} />
+          <Animated.View
+            style={[
+              styles.menuSheet,
+              {
+                transform: [
+                  {
+                    translateY: menuSlide.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [320, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <View style={styles.menuHandle} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => closeAndroidMenu(enterSelectionMode)}
+            >
+              <Text style={[styles.menuItemText, styles.menuItemDestructive]}>삭제</Text>
+            </TouchableOpacity>
+            <View style={styles.menuSeparator} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => closeAndroidMenu(openGoalModal)}
+            >
+              <Text style={styles.menuItemText}>목표 설정</Text>
+            </TouchableOpacity>
+            <View style={[styles.menuSeparator, { marginVertical: 8 }]} />
+            <TouchableOpacity
+              style={[styles.menuItem, styles.menuCancelItem]}
+              onPress={() => closeAndroidMenu()}
+            >
+              <Text style={[styles.menuItemText, styles.menuCancelText]}>취소</Text>
+            </TouchableOpacity>
+          </Animated.View>
         </View>
       </Modal>
     </SafeAreaView>
@@ -817,5 +899,52 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: COLORS.beigeLight,
+  },
+  menuContainer: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  menuBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+  menuSheet: {
+    backgroundColor: COLORS.beigeLight,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 36,
+  },
+  menuHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(0,0,0,0.15)",
+    alignSelf: "center",
+    marginBottom: 16,
+  },
+  menuItem: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  menuItemText: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: COLORS.textPrimary,
+  },
+  menuItemDestructive: {
+    color: "#EF4444",
+  },
+  menuSeparator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: COLORS.border,
+  },
+  menuCancelItem: {
+    backgroundColor: COLORS.beigeDark,
+    borderRadius: 12,
+  },
+  menuCancelText: {
+    color: COLORS.textSubtle,
   },
 });

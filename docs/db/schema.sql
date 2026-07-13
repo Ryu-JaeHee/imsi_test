@@ -84,6 +84,7 @@ CREATE TABLE group_members(
  group_id BIGINT,user_id BIGINT,
  role ENUM('OWNER','MANAGER','MEMBER'),
  joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ owner_notified TINYINT(1) NOT NULL DEFAULT 1,
  UNIQUE(group_id,user_id),
  FOREIGN KEY(group_id) REFERENCES reading_groups(id) ON DELETE CASCADE,
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -114,6 +115,8 @@ CREATE TABLE group_comments(
  group_id BIGINT,user_id BIGINT,progress_id BIGINT,parent_comment_id BIGINT,
  content TEXT,quote TEXT,is_spoiler BOOLEAN DEFAULT FALSE,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ deleted_by_owner TINYINT(1) NOT NULL DEFAULT 0,
+ dismissed_by_member TINYINT(1) NOT NULL DEFAULT 0,
  FOREIGN KEY(group_id) REFERENCES reading_groups(id) ON DELETE CASCADE,
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
  FOREIGN KEY(progress_id) REFERENCES reading_progress(id) ON DELETE SET NULL,

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { COLORS } from '../../constants/theme';
 import type { GroupComment } from '../../types/reading-group';
@@ -8,11 +8,17 @@ interface Props {
   comment: GroupComment;
   onReact: (emoji: string) => void;
   currentUserId?: number;
+  isOwner?: boolean;
+  profileImage?: string | null;
+  onDelete?: () => void;
+  onDismiss?: () => void;
 }
 
 export const EMOJI_PRESETS = ['🌿', '💭', '❤️', '👏', '😮'];
 
-export default function SpoilerComment({ comment, onReact, currentUserId }: Props) {
+export default function SpoilerComment({
+  comment, onReact, currentUserId, isOwner, profileImage, onDelete, onDismiss,
+}: Props) {
   const [revealed, setRevealed] = useState(false);
   const overlayOpacity = useRef(new Animated.Value(1)).current;
 
@@ -24,6 +30,20 @@ export default function SpoilerComment({ comment, onReact, currentUserId }: Prop
     }).start(() => setRevealed(true));
   }
 
+  // 모임장 삭제 알림 카드
+  if (comment.deleted_by_owner) {
+    return (
+      <View style={styles.deletedCard}>
+        <Text style={styles.deletedText}>모임장이 이 댓글을 삭제했습니다.</Text>
+        {onDismiss && (
+          <TouchableOpacity style={styles.dismissBtn} onPress={onDismiss}>
+            <Text style={styles.dismissText}>확인</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  }
+
   const timeLabel = (() => {
     const diff = Date.now() - new Date(comment.created_at).getTime();
     const h = Math.floor(diff / 3_600_000);
@@ -32,7 +52,6 @@ export default function SpoilerComment({ comment, onReact, currentUserId }: Prop
     return `${Math.floor(h / 24)}일 전`;
   })();
 
-  // 이모지별 그룹핑: { emoji -> { count, mine } }
   const reactionMap = comment.reactions.reduce<Record<string, { count: number; mine: boolean }>>(
     (acc, r) => {
       if (!acc[r.emoji]) acc[r.emoji] = { count: 0, mine: false };
@@ -44,15 +63,24 @@ export default function SpoilerComment({ comment, onReact, currentUserId }: Prop
   );
   const reactionEntries = Object.entries(reactionMap);
 
+  const canDelete = onDelete && (comment.user_id === currentUserId || isOwner);
+
   return (
     <View style={[styles.card, comment.is_spoiler && styles.cardSpoiler]}>
       {/* 헤더 */}
       <View style={styles.header}>
-        <View style={[styles.avatar, comment.is_spoiler && styles.avatarSpoiler]}>
-          <Text style={[styles.avatarText, comment.is_spoiler && styles.avatarTextSpoiler]}>
-            {(comment.nickname ?? '?')[0]}
-          </Text>
-        </View>
+        {profileImage ? (
+          <Image
+            source={{ uri: profileImage }}
+            style={[styles.avatar, styles.avatarImage]}
+          />
+        ) : (
+          <View style={[styles.avatar, comment.is_spoiler && styles.avatarSpoiler]}>
+            <Text style={[styles.avatarText, comment.is_spoiler && styles.avatarTextSpoiler]}>
+              {(comment.nickname ?? '?')[0]}
+            </Text>
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <Text style={styles.nickname}>{comment.nickname ?? `User ${comment.user_id}`}</Text>
           <Text style={[styles.meta, comment.is_spoiler && styles.metaSpoiler]}>
@@ -64,6 +92,11 @@ export default function SpoilerComment({ comment, onReact, currentUserId }: Prop
           <View style={styles.spoilerBadge}>
             <Text style={styles.spoilerBadgeText}>⚠️ 스포일러</Text>
           </View>
+        )}
+        {canDelete && (
+          <TouchableOpacity onPress={onDelete} style={styles.deleteBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Text style={styles.deleteBtnText}>✕</Text>
+          </TouchableOpacity>
         )}
       </View>
 
@@ -105,7 +138,7 @@ export default function SpoilerComment({ comment, onReact, currentUserId }: Prop
         ))}
       </View>
 
-      {/* 이모지별 카운트 (반응이 있을 때만 표시) */}
+      {/* 이모지별 카운트 */}
       {reactionEntries.length > 0 && (
         <View style={styles.reactionChipRow}>
           {reactionEntries.map(([emoji, { count, mine }]) => (
@@ -140,7 +173,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(45,74,62,0.15)',
     borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden',
   },
+  avatarImage: { backgroundColor: 'transparent' },
   avatarSpoiler: { backgroundColor: '#FEF3C7' },
   avatarText: { fontSize: 11, fontWeight: '700', color: COLORS.deepGreen },
   avatarTextSpoiler: { color: '#92400E' },
@@ -152,6 +187,8 @@ const styles = StyleSheet.create({
     borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2,
   },
   spoilerBadgeText: { fontSize: 10, color: '#92400E' },
+  deleteBtn: { padding: 4 },
+  deleteBtnText: { fontSize: 12, color: '#9E9E8A', fontWeight: '600' },
   quoteBlock: {
     backgroundColor: 'rgba(237,231,216,0.7)',
     borderLeftWidth: 2, borderLeftColor: '#8B5E3C',
@@ -191,4 +228,18 @@ const styles = StyleSheet.create({
   reactionChipEmoji: { fontSize: 11 },
   reactionChipCount: { fontSize: 10, color: '#7A7060' },
   reactionChipCountActive: { color: COLORS.deepGreen, fontWeight: '600' },
+  // 삭제 알림 카드
+  deletedCard: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 12, padding: 12,
+    borderWidth: 1, borderColor: '#FCD34D',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  deletedText: { fontSize: 12, color: '#92400E', flex: 1 },
+  dismissBtn: {
+    backgroundColor: '#FCD34D',
+    borderRadius: 8, paddingHorizontal: 12, paddingVertical: 4,
+    marginLeft: 8,
+  },
+  dismissText: { fontSize: 12, color: '#92400E', fontWeight: '600' },
 });

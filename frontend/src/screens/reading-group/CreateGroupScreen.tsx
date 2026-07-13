@@ -115,6 +115,10 @@ export default function CreateGroupScreen({ navigation }: Props) {
       Alert.alert('모임명을 입력해주세요.');
       return;
     }
+    if (!selectedBook) {
+      Alert.alert('진행 도서를 선택해주세요.');
+      return;
+    }
     if (startDate && new Date(startDate) < todayMidnight()) {
       Alert.alert('시작일은 오늘 이후여야 합니다.');
       return;
@@ -206,7 +210,9 @@ export default function CreateGroupScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>진행 도서 (선택)</Text>
+        <Text style={styles.label}>
+          진행 도서 <Text style={styles.required}>*</Text>
+        </Text>
         {selectedBook ? (
           <View style={styles.bookCard}>
             {selectedBook.coverUrl ? (
@@ -340,9 +346,10 @@ const styles = StyleSheet.create({
   },
   memberInputUnit: { fontSize: 13, color: '#7A7060' },
   bookAddBtn: {
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#DDD7CB',
+    borderColor: COLORS.deepGreen,
+    backgroundColor: 'rgba(45,74,62,0.04)',
     borderRadius: 12,
     paddingVertical: 16,
     flexDirection: 'row',
@@ -350,8 +357,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  bookAddIcon: { fontSize: 15, color: '#9E9E8A' },
-  bookAddText: { fontSize: 14, color: '#9E9E8A' },
+  bookAddIcon: { fontSize: 15, color: COLORS.deepGreen },
+  bookAddText: { fontSize: 14, color: COLORS.deepGreen },
+  required: { fontSize: 12, color: '#E05252' },
   bookCard: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -66,7 +66,7 @@ export default function InviteScreen({ navigation, route }: Props) {
           <Text style={styles.cardLabel}>임시 초대 링크 (24시간)</Text>
           <Text style={styles.code} numberOfLines={1}>{tempCode}</Text>
           <Text style={styles.codeHint}>
-            만료: {new Date(tempInvite.expires_at).toLocaleString('ko-KR')}
+            만료: {new Date(tempInvite.expires_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}
           </Text>
         </View>
       )}

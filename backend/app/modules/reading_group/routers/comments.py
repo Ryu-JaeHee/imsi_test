@@ -35,7 +35,17 @@ def delete_comment(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    comment_service.delete_comment(db, comment_id, current_user.id)
+    comment_service.delete_comment(db, group_id, comment_id, current_user.id)
+
+
+@router.delete("/{group_id}/comments/{comment_id}/dismiss", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_comment(
+    group_id: int,
+    comment_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    comment_service.dismiss_comment_notice(db, group_id, comment_id, current_user.id)
 
 
 @router.post("/{group_id}/comments/{comment_id}/reactions")

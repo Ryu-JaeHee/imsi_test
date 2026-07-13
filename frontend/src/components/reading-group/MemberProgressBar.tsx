@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS } from '../../constants/theme';
 
 interface Props {
@@ -8,6 +8,7 @@ interface Props {
   chapter: string;
   updatedAt: string;
   memo?: string | null;
+  profileImage?: string | null;
   deletedByOwner?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -16,7 +17,7 @@ interface Props {
 
 export default function MemberProgressBar({
   nickname, progress, chapter, updatedAt,
-  memo,
+  memo, profileImage,
   deletedByOwner = false,
   onEdit, onDelete, onDismiss,
 }: Props) {
@@ -32,13 +33,19 @@ export default function MemberProgressBar({
     return `${d}일 전`;
   })();
 
+  const avatar = profileImage ? (
+    <Image source={{ uri: profileImage }} style={styles.avatarWrap} />
+  ) : (
+    <View style={styles.avatarWrap}>
+      <Text style={styles.avatarText}>{nickname[0]}</Text>
+    </View>
+  );
+
   if (deletedByOwner) {
     return (
       <View style={[styles.card, styles.deletedCard]}>
         <View style={styles.top}>
-          <View style={styles.avatarWrap}>
-            <Text style={styles.avatarText}>{nickname[0]}</Text>
-          </View>
+          {avatar}
           <View style={{ flex: 1 }}>
             <Text style={styles.name}>{nickname}</Text>
             <Text style={styles.deletedText}>방장이 삭제했습니다.</Text>
@@ -56,9 +63,7 @@ export default function MemberProgressBar({
   return (
     <View style={styles.card}>
       <View style={styles.top}>
-        <View style={styles.avatarWrap}>
-          <Text style={styles.avatarText}>{nickname[0]}</Text>
-        </View>
+        {avatar}
         <View style={{ flex: 1 }}>
           <Text style={styles.name}>{nickname}</Text>
           <Text style={styles.sub}>{chapter ? `${chapter} · ` : ''}{timeLabel}</Text>
@@ -108,6 +113,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(45,74,62,0.15)',
     borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden',
   },
   avatarText: { fontSize: 11, fontWeight: '700', color: COLORS.deepGreen },
   name: { fontSize: 12, fontWeight: '500', color: '#1C1A16' },

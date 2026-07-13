@@ -4,6 +4,13 @@ from pydantic import BaseModel, Field, field_validator
 from app.modules.reading_group.models.group import MemberRole
 
 
+def _utc(v):
+    """naive datetime → UTC-aware로 변환 (MySQL이 tzinfo 없이 반환할 때 대비)."""
+    if isinstance(v, datetime) and v.tzinfo is None:
+        return v.replace(tzinfo=_tz.utc)
+    return v
+
+
 # ── Group ──────────────────────────────────────────────────────────────────
 
 class GroupCreate(BaseModel):
@@ -38,6 +45,11 @@ class GroupResponse(BaseModel):
     created_at: datetime
     member_count: int = 0
 
+    @field_validator('created_at', 'start_date', 'end_date', mode='before')
+    @classmethod
+    def ensure_utc(cls, v):
+        return _utc(v)
+
     class Config:
         from_attributes = True
 
@@ -54,6 +66,11 @@ class InviteResponse(BaseModel):
     invite_code: str
     expires_at: datetime
     used: bool
+
+    @field_validator('expires_at', mode='before')
+    @classmethod
+    def ensure_utc(cls, v):
+        return _utc(v)
 
     class Config:
         from_attributes = True
@@ -73,6 +90,12 @@ class MemberResponse(BaseModel):
     joined_at: datetime
     nickname: Optional[str] = None
     profile_image: Optional[str] = None
+    owner_notified: bool = True
+
+    @field_validator('joined_at', mode='before')
+    @classmethod
+    def ensure_utc(cls, v):
+        return _utc(v)
 
     class Config:
         from_attributes = True
@@ -180,6 +203,12 @@ class CommentResponse(BaseModel):
     created_at: datetime
     nickname: Optional[str] = None
     reactions: list = []
+    deleted_by_owner: bool = False
+
+    @field_validator('created_at', mode='before')
+    @classmethod
+    def ensure_utc(cls, v):
+        return _utc(v)
 
     class Config:
         from_attributes = True

@@ -23,8 +23,10 @@ import type { ReadingGroup } from '../../types/reading-group';
 function formatDate(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  return d.toLocaleDateString('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).replace(/\.\s*/g, '.').replace(/\.$/, '');
 }
 
 type ActivityTabId = 'records' | 'reviews' | 'comments' | 'groups';

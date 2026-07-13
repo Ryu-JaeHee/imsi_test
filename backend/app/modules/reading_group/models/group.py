@@ -58,6 +58,7 @@ class GroupMember(Base):
     user_id = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     role = Column(Enum(MemberRole), default=MemberRole.MEMBER, nullable=False)
     joined_at = Column(DateTime, server_default=func.now())
+    owner_notified = Column(Boolean, default=True, nullable=False)
 
     __table_args__ = (UniqueConstraint("group_id", "user_id"),)
 
@@ -106,6 +107,8 @@ class GroupComment(Base):
     quote = Column(Text)
     is_spoiler = Column(Boolean, default=False)
     created_at = Column(DateTime, server_default=func.now())
+    deleted_by_owner = Column(Boolean, default=False, nullable=False)
+    dismissed_by_member = Column(Boolean, default=False, nullable=False)
 
     group = relationship("ReadingGroup", back_populates="comments")
     progress_record = relationship("ReadingProgress", back_populates="comments")

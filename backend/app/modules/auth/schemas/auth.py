@@ -3,7 +3,7 @@
 # =====================================================
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone as _tz
 from typing import Optional
 from pydantic import BaseModel, field_validator
 
@@ -157,6 +157,13 @@ class MeResponse(BaseModel):
     role: str           # "USER" or "ADMIN"
     created_at: datetime  # 가입일
     model_config = {"from_attributes": True}
+
+    @field_validator('created_at', mode='before')
+    @classmethod
+    def ensure_utc(cls, v):
+        if isinstance(v, datetime) and v.tzinfo is None:
+            return v.replace(tzinfo=_tz.utc)
+        return v
 
 
 # ┌─────────────────────────────────────────────────┐

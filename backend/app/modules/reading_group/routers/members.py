@@ -47,6 +47,15 @@ def delegate_ownership(
     member_service.delegate_ownership(db, group_id, current_user.id, user_id)
 
 
+@router.delete("/{group_id}/members/me/owner-notice", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_owner_notice(
+    group_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    member_service.dismiss_owner_notice(db, group_id, current_user.id)
+
+
 @router.post("/{group_id}/members/{user_id}/promote", response_model=MemberResponse)
 def promote_to_manager(
     group_id: int,

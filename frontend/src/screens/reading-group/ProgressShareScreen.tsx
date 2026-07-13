@@ -12,10 +12,9 @@ import NavBar from '../../components/common/NavBar';
 import type { ProgressPayload } from '../../types/reading-group';
 
 type Props = NativeStackScreenProps<any, 'ProgressShare'>;
-type InputMode = 'page' | 'chapter' | 'percent';
+type InputMode = 'page' | 'percent';
 
 interface InitialData {
-  chapter?: string | null;
   page?: number | null;
   progress?: number | null;
   memo?: string | null;
@@ -33,8 +32,6 @@ export default function ProgressShareScreen({ navigation, route }: Props) {
   const bookCoverUrl = currentGroup?.book_cover_url ?? null;
   const totalPages = currentGroup?.book_page_count ?? null;
 
-  // currentGroup은 GroupHomeScreen 등에서 미리 채워둔 값을 그대로 쓰므로,
-  // 그 사이 도서 정보가 바뀌었을 수 있어 화면 진입 시마다 새로 받아온다.
   useFocusEffect(
     useCallback(() => {
       fetchGroup(groupId);
@@ -44,19 +41,21 @@ export default function ProgressShareScreen({ navigation, route }: Props) {
   const initMode = (): InputMode => {
     if (!initialData) return 'page';
     if (initialData.page != null) return 'page';
-    if (initialData.chapter != null) return 'chapter';
     return 'percent';
   };
 
   const [mode, setMode] = useState<InputMode>(initMode);
   const [page, setPage] = useState(initialData?.page != null ? String(initialData.page) : '');
-  const [chapter, setChapter] = useState(initialData?.chapter ?? '');
   const [percent, setPercent] = useState(initialData?.progress != null ? String(Math.round(initialData.progress)) : '');
   const [memo, setMemo] = useState(initialData?.memo ?? '');
   const [loading, setLoading] = useState(false);
 
-  const progressValue = mode === 'percent' ? parseFloat(percent) : undefined;
-  const pageValue = mode === 'page' ? parseInt(page, 10) : undefined;
+  const pageInt = parseInt(page, 10);
+  const pageValue = mode === 'page' ? (isNaN(pageInt) ? undefined : pageInt) : undefined;
+
+  const percentFloat = parseFloat(percent);
+  const progressValue = mode === 'percent' ? (isNaN(percentFloat) ? 0 : percentFloat) : undefined;
+
   const displayPercent = progressValue ?? (
     pageValue != null && totalPages != null && totalPages > 0
       ? Math.min(100, (pageValue / totalPages) * 100)
@@ -65,12 +64,10 @@ export default function ProgressShareScreen({ navigation, route }: Props) {
 
   async function handleSubmit() {
     if (mode === 'page' && !page) { Alert.alert('페이지를 입력해주세요.'); return; }
-    if (mode === 'chapter' && !chapter) { Alert.alert('챕터를 입력해주세요.'); return; }
     if (mode === 'percent' && !percent) { Alert.alert('퍼센트를 입력해주세요.'); return; }
 
     const payload: ProgressPayload = {
       page: pageValue,
-      chapter: chapter || undefined,
       progress: progressValue ?? Math.round(displayPercent),
       memo: memo || undefined,
     };
@@ -114,14 +111,14 @@ export default function ProgressShareScreen({ navigation, route }: Props) {
       <View style={styles.field}>
         <Text style={styles.label}>진도 입력 방식</Text>
         <View style={styles.modeRow}>
-          {(['page', 'chapter', 'percent'] as InputMode[]).map(m => (
+          {(['page', 'percent'] as InputMode[]).map(m => (
             <TouchableOpacity
               key={m}
               style={[styles.modeChip, mode === m && styles.modeChipActive]}
               onPress={() => setMode(m)}
             >
               <Text style={[styles.modeChipText, mode === m && styles.modeChipTextActive]}>
-                {m === 'page' ? '페이지' : m === 'chapter' ? '챕터' : '퍼센트'}
+                {m === 'page' ? '페이지' : '퍼센트'}
               </Text>
             </TouchableOpacity>
           ))}
@@ -142,15 +139,6 @@ export default function ProgressShareScreen({ navigation, route }: Props) {
             <Text style={styles.pageHint}>/ {totalPages} 페이지</Text>
           )}
         </View>
-      )}
-      {mode === 'chapter' && (
-        <TextInput
-          style={styles.input}
-          value={chapter}
-          onChangeText={setChapter}
-          placeholder="예: Chapter 2 - 몽고반점"
-          placeholderTextColor="#9E9E8A"
-        />
       )}
       {mode === 'percent' && (
         <View style={styles.field}>
@@ -175,19 +163,6 @@ export default function ProgressShareScreen({ navigation, route }: Props) {
           <View style={[styles.progressFill, { width: `${Math.min(100, displayPercent)}%` }]} />
         </View>
       </View>
-
-      {mode !== 'chapter' && (
-        <View style={styles.field}>
-          <Text style={styles.label}>현재 챕터 (선택)</Text>
-          <TextInput
-            style={styles.input}
-            value={chapter}
-            onChangeText={setChapter}
-            placeholder="예: Chapter 2 - 몽고반점"
-            placeholderTextColor="#9E9E8A"
-          />
-        </View>
-      )}
 
       <View style={styles.field}>
         <Text style={styles.label}>메모 (선택)</Text>
